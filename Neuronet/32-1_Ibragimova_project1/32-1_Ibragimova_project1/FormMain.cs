@@ -14,7 +14,7 @@ namespace _32_1_Ibragimova_project1
 {
     public partial class FormMain : Form
     {
-        private double[] inputPixels = new double[16];
+        private double[] inputPixels;
         private Network network;
         public FormMain()
         {
@@ -94,6 +94,15 @@ namespace _32_1_Ibragimova_project1
         private void buttonTrain_Click(object sender, EventArgs e)
         {
             network.Train(network);
+            for (int i = 0; i < network.E_Error_Avr.Length; i++)
+            {
+                if (double.IsNaN(network.E_Error_Avr[i]) ||
+                    double.IsInfinity(network.E_Error_Avr[i]))
+                {
+                    MessageBox.Show($"Некорректное значение ошибки на эпохе {i + 1}: {network.E_Error_Avr[i]}");
+                    break;
+                }
+            }
 
             for (int i=0; i<network.E_Error_Avr.Length; i++)
             {

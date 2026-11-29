@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Globalization;
 
 namespace _32_1_Ibragimova_project1.NeuroNet
 {
@@ -83,7 +82,7 @@ namespace _32_1_Ibragimova_project1.NeuroNet
         // Метод работы с массивом синаптических весов слоя
         public double[,] WeightInitialize(MemoryMode mm, string path)
         {
-            char[] delim = new char[] { ' ', ',', ';' }; // Разделители слов - пробел, запятая, точка с запятой
+            char[] delim = new char[] { ';', ' ' }; // Разделители слов - пробел, запятая, точка с запятой
             string tmpStr;                               // Временная строка для чтения
             string[] tmpStrWeights;                      // Временный массив строк
             double[,] weights = new double[numofneurons, numofprevneurons + 1]; // Массив синаптических весов
@@ -97,11 +96,10 @@ namespace _32_1_Ibragimova_project1.NeuroNet
                     {
                         memory_element = tmpStrWeights[i].Split(delim); // Разбиваем строку на элементы
                         for (int j = 0; j < numofprevneurons + 1; j++)
-
-
                         {
                             // Преобразование строковых значений в числа
-                            weights[i, j] = double.Parse(memory_element[j].Replace(',', '.'), CultureInfo.InvariantCulture);
+                            weights[i, j] = double.Parse(memory_element[j].Replace(',', '.'),
+                                System.Globalization.CultureInfo.InvariantCulture);
                         }
                     }
                     break;
@@ -141,15 +139,6 @@ namespace _32_1_Ibragimova_project1.NeuroNet
                             "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                     }
 
-                    // генератор случайных чисел
-                    Random random = new Random();
-
-                    // Инициализация исходных значений синаптических весов нейронного слоя
-                    double tmpRatio;  // коэффициент
-                    double tmpShift;  // смещение
-                    double[] tmpArr = new double[numofprevneurons + 1];  // массив весов одного нейрона
-                    tmpStrWeights = new string[numofneurons];  // массив строк синаптических весов
-
                     for (int i = 0; i < numofneurons; i++)
                     {
                         tmpStr = neurons[i].Weights[0].ToString();
@@ -164,30 +153,67 @@ namespace _32_1_Ibragimova_project1.NeuroNet
                     break;
 
                 case MemoryMode.INIT:
-                { 
+                    MessageBox.Show("!!! ВНИМАНИЕ !!!\nфайл " + name_Layer + "_memory.csv синаптических весов НЕ НАЙДЕН!!!" +
+                        "\nПосле нажатия кнопки ОК автоматически инициализируются веса и создастся отсутствующий файл, " +
+                        "нейросеть вернется к исходному состоянию <<<новорожденности>>>, и потребуется обучать ее ЗАНОВО",
+                        "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    // генератор случайных чисел
+                    Random random = new Random();
+
+                    // Инициализация исходных значений синаптических весов нейронного слоя
+                    double tmpRatio;  // коэффициент
+                    double tmpShift;  // смещение
+                    double[] tmpArr = new double[numofprevneurons + 1];  // массив весов одного нейрона
+                    tmpStrWeights = new string[numofneurons]; // Построчный массив (строковый формат) синаптических весов
+
+                    tmpRatio = Math.Sqrt(3.0 / Math.Sqrt(numofprevneurons));
+                    /*
                     Random rnd = new Random();
                     double range = 1.0 / Math.Sqrt(numofprevneurons);   // разброс весов
                     string[] initStr = new string[numofneurons];
 
                     for (int i = 0; i < numofneurons; i++)
                     {
-                    tmpStr = "";
-                    for (int j = 0; j < numofprevneurons + 1; j++)
-                    {
-                    // случайное число из [-range; +range], среднее равно 0
-                    weights[i, j] = (rnd.NextDouble() * 2 - 1) * range;
+                        tmpStr = "";
+                        for (int j = 0; j < numofprevneurons + 1; j++)
+                        {
+                            // случайное число из [-range; +range], среднее равно 0
+                            weights[i, j] = (rnd.NextDouble() * 2 - 1) * range;
 
-                    if (j > 0) tmpStr += ";";
-                    tmpStr += weights[i, j].ToString(CultureInfo.InvariantCulture);
-                    }
-                    initStr[i] = tmpStr;
+                            if (j > 0) tmpStr += ";";
+                            tmpStr += weights[i, j].ToString(CultureInfo.InvariantCulture);
+                        }
+                        initStr[i] = tmpStr;
                     }
 
                     File.WriteAllLines(path, initStr);   // сохраняем веса в файл
-                    break;
-                }
-            }
+                    */
 
+                    for (int i = 0; i < numofneurons; i++)
+                    {   // Для каждого нейрона инициализируем случайный порог и веса (оценки)
+                        double sum = 0.0;
+                        for (int j = 0; j < numofprevneurons + 1; j++)
+                        {
+                            tmpArr[j] = random.NextDouble() * tmpRatio; // [0, 1) * tmpRatio = [0, tmpRatio)
+                            sum += tmpArr[j]; // Считаем сумму сгенерированных весов для их последующего изменения
+                        }
+                        tmpShift = sum / (numofprevneurons + 1);    // Считаем, насколько нужно изменить каждое число, чтобы в среднем было 0
+                        // Смещаем отдельно 0 вес, чтобы записать в строку без разделителя
+                        tmpArr[0] -= tmpShift;
+                        weights[i, 0] = tmpArr[0];
+                        tmpStr = tmpArr[0].ToString();
+                        for (int j = 1; j < numofprevneurons + 1; j++)
+                        {   // Смещаем значения, сохраняем их в матрицу весов и строку для записи в файл
+                            tmpArr[j] -= tmpShift;
+                            weights[i, j] = tmpArr[j];
+                            tmpStr += delim[0] + tmpArr[j].ToString();
+                        }
+                        tmpStrWeights[i] = tmpStr;  // Сохраняем веса текущего нейрона в массив, сохраняемый в файл
+                        //tmpStrWeights[i] = string.Join(";", tmpArr.Select(w => w.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                    }
+                    File.WriteAllLines(path, tmpStrWeights);
+                    break;
+            }
             return weights;
         }
         
